@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E5C45">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="8-Ball Bracket">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231E5C45'/%3E%3Ccircle cx='50' cy='50' r='38' fill='%23111'/%3E%3Ccircle cx='50' cy='50' r='18' fill='%23fff'/%3E%3Ctext x='50' y='58' text-anchor='middle' font-family='system-ui,sans-serif' font-weight='800' font-size='24' fill='%23000'%3E8%3C/text%3E%3C/svg%3E">
+<title>8-Ball Bracket</title>
+<style>
+:root{
+  --bg:#EEF2EF; --surface:#FFFFFF; --text:#16201C; --muted:#5B6B64; --line:#D3DCD7;
+  --felt:#1E5C45; --felt-soft:#DCEBE3; --rail:#7A2E2E; --rail-soft:#F3E1DF;
+  --brass:#9A7628; --brass-soft:#F4EAD0; --on-accent:#FFFFFF;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0E1714; --surface:#17241F; --text:#E6ECE8; --muted:#9AAAA3; --line:#2A3A33;
+    --felt:#4FAE84; --felt-soft:#1C3A2E; --rail:#E08A82; --rail-soft:#3A2220;
+    --brass:#D9B45A; --brass-soft:#3A3020; --on-accent:#0E1714;
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:720px;margin:0 auto;padding:16px 16px calc(44px + env(safe-area-inset-bottom))}
+h1{font-size:1.7rem;line-height:1.1;margin:0;font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.05rem;margin:0 0 10px}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+
+.bar{display:flex;align-items:center;gap:14px;margin:4px 0 14px}
+.sub{margin:2px 0 0;color:var(--muted);font-size:.93rem}
+.ball{width:48px;height:48px;font-size:20px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#5a5a5a 0,#151515 42%,#000 100%);
+  box-shadow:inset -4px -6px 10px rgba(0,0,0,.6),0 0 0 2px var(--line)}
+.ball span{width:46%;height:46%;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;font-weight:800;font-size:.8em;line-height:1}
+.ball.big{width:128px;height:128px;font-size:52px}
+
+.tabs{display:flex;gap:6px;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:4px;margin:0 0 16px}
+.tab{flex:1;border:0;background:transparent;color:var(--muted);font-weight:700;padding:10px 12px;border-radius:9px;font-size:.95rem}
+.tab.on{background:var(--felt);color:var(--on-accent)}
+
+.hint{color:var(--muted);margin:0 0 14px;font-size:.93rem}
+.banner{background:var(--brass-soft);border:1.5px solid var(--brass);border-radius:12px;padding:10px 14px;margin:0 0 16px}
+.banner p{margin:0}
+.banner p + p{margin-top:4px}
+
+.bracket{margin:0 0 22px}
+.bracket h2{padding-left:10px;border-left:4px solid var(--acc)}
+.b-W{--acc:var(--felt)} .b-L{--acc:var(--rail)} .b-F,.b-R{--acc:var(--brass)}
+.match{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:8px;margin-bottom:10px;display:grid;gap:6px}
+.match.fresh{border-color:var(--acc)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 4px;font-size:.88rem;color:var(--muted)}
+.mhead-right{display:flex;align-items:center;gap:8px}
+.newtag{color:var(--acc);font-weight:700}
+.tbadge{background:var(--felt-soft);color:var(--felt);border:1px solid var(--felt);border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700}
+.tbadge.unset{background:transparent;color:var(--muted);border-color:var(--line);font-weight:600}
+
+.side-row{display:flex;gap:6px;align-items:stretch}
+.side{display:flex;justify-content:space-between;align-items:center;gap:12px;flex:1;min-height:54px;padding:10px 14px;
+  border:2px solid var(--line);border-radius:10px;background:transparent;color:var(--text);font-size:1.05rem;text-align:left}
+.side.won{background:var(--acc);border-color:var(--acc);color:var(--on-accent);font-weight:700}
+.side.lost{color:var(--muted)}
+.dec{flex:none;width:44px;border:2px solid var(--line);border-radius:10px;background:transparent;color:var(--muted);font-weight:800;font-size:1.2rem;display:grid;place-items:center}
+.dec:active{background:var(--line)}
+.pname{overflow-wrap:anywhere}
+.score{font-variant-numeric:tabular-nums;font-weight:700;min-width:2ch;text-align:right}
+.mfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 4px 0}
+.mfoot span{color:var(--muted);font-size:.9rem}
+.clear{background:none;border:0;color:var(--muted);font-size:.9rem;padding:8px 4px;text-decoration:underline}
+.confirm{background:var(--acc);color:var(--on-accent);border:0;border-radius:10px;padding:10px 18px;font-weight:700}
+.note{margin:6px 0 0;color:var(--muted);font-size:.95rem}
+.note b{color:var(--text)}
+
+/* Visual Bracket Tree */
+.tree-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:10px;margin:0 -4px}
+.tree-sec{margin:0 0 22px}
+.tree-sec h2{padding-left:10px;border-left:4px solid var(--acc);margin-bottom:10px}
+.tree-cols{display:flex;gap:14px;align-items:flex-start;padding:0 4px}
+.tree-col{flex:none;width:196px;display:flex;flex-direction:column;gap:8px}
+.tree-col-hdr{font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);padding:0 2px 4px;border-bottom:1.5px solid var(--line)}
+.tcard{background:var(--surface);border:1.5px solid var(--line);border-radius:10px;overflow:hidden;font-size:.86rem}
+.tcard.ready{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.tcard.done{opacity:.82}
+.tcard-top{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;background:var(--bg);color:var(--muted);font-size:.75rem;font-weight:700;border-bottom:1px solid var(--line)}
+.tcard-slot{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.tcard-slot:last-child{border-bottom:0}
+.tcard-slot.w{background:var(--felt-soft);font-weight:700;color:var(--text)}
+.b-L .tcard-slot.w{background:var(--rail-soft)}
+.b-F .tcard-slot.w,.b-R .tcard-slot.w{background:var(--brass-soft)}
+.tcard-slot.tbd{color:var(--muted);font-style:italic;font-size:.8rem}
+.tcard-sc{font-variant-numeric:tabular-nums;font-weight:700;color:var(--muted);flex:none}
+.tcard-slot.w .tcard-sc{color:var(--text)}
+.tcard-btn{width:100%;border:0;background:var(--acc);color:var(--on-accent);font-size:.78rem;font-weight:700;padding:5px;text-align:center}
+
+.primary{background:var(--felt);color:var(--on-accent);border:0;border-radius:12px;padding:14px 22px;font-weight:700;font-size:1.05rem}
+.ghost{background:transparent;color:var(--text);border:1.5px solid var(--line);border-radius:12px;padding:11px 15px;font-size:.95rem}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+details{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:2px 14px;margin:0 0 12px}
+summary{padding:12px 0;font-weight:700;cursor:pointer}
+.list{list-style:none;margin:0 0 10px;padding:0}
+.list li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.list li.out{color:var(--muted)}
+.tag,.bk{color:var(--muted);font-size:.9rem;white-space:nowrap}
+.log li{display:block}
+.bk{margin-right:6px}
+
+.setup .lbl{display:block;font-weight:700;margin:18px 0 6px}
+.setup input[type=text], .setup input[type=number], .setup select, .dialog input[type=text], .dialog select{
+  width:100%;font:inherit;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--text)
+}
+textarea{width:100%;font:inherit;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--text);resize:vertical}
+.count{margin:6px 0 0;color:var(--muted);font-size:.9rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:440px){.grid2{grid-template-columns:1fr}}
+.choice{display:flex;gap:6px;flex-wrap:wrap}
+.choice label{flex:1;min-width:64px;position:relative;font-weight:600;font-size:.92rem;border:2px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;cursor:pointer;background:var(--surface)}
+.choice input{position:absolute;opacity:0;pointer-events:none}
+.choice label:has(input:checked){border-color:var(--felt);background:var(--felt-soft)}
+.choice label:has(input:focus-visible){outline:3px solid var(--brass);outline-offset:2px}
+.err{color:var(--rail);font-weight:600;min-height:1.4em;margin:10px 0 0}
+.start{width:100%;margin-top:18px}
+
+.roster-box{margin:8px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--text);font-size:.9rem;font-weight:600}
+.chip.in{border-color:var(--felt);background:var(--felt-soft);color:var(--felt)}
+.chip .x{margin-left:2px;opacity:.6;font-weight:800;padding:0 2px}
+.roster-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.btn-sm{padding:6px 12px;font-size:.85rem;border-radius:9px}
+
+.champ{text-align:center;padding:28px 0 22px}
+.champ .ball{margin:0 auto 18px;animation:drop .7s cubic-bezier(.3,1.4,.5,1) both}
+.champ h1{font-size:2.6rem;overflow-wrap:anywhere}
+.kicker{margin:0 0 4px;color:var(--brass);font-weight:700;font-size:1.1rem}
+@keyframes drop{from{transform:translateY(-60px) rotate(-200deg);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.champ .ball{animation:none}}
+.danger{background:var(--rail);color:#fff}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:20px;z-index:10}
+.dialog{background:var(--surface);color:var(--text);border-radius:16px;padding:20px;max-width:420px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.35);max-height:90vh;overflow-y:auto}
+.dialog h2{font-size:1.2rem;margin:0 0 8px}
+.dialog p{margin:0 0 14px;color:var(--muted);font-size:.95rem}
+.dialog .lbl{display:block;font-weight:700;margin:12px 0 6px;font-size:.95rem}
+.dlg-btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.table-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.table-grid button{padding:12px 6px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);color:var(--text);font-weight:700}
+.table-grid button.cur{border-color:var(--felt);background:var(--felt-soft);color:var(--felt)}
+.table-grid button.used{opacity:.55}
+
+.saved{margin-top:6px}
+.saved li{align-items:center}
+.saved .info{display:grid;gap:2px;min-width:0}
+.saved .info b{overflow-wrap:anywhere}
+.saved .row{display:flex;gap:4px;align-items:center;flex:none}
+.saved .ghost{padding:8px 14px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:11;max-width:90vw;text-align:center}
+#print{display:none}
+@media print{
+  main,.overlay,.toast{display:none!important}
+  body{background:#fff;color:#000}
+  #print{display:block;font:11pt/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#000}
+  #print h1{font-size:20pt;margin:0 0 2pt}
+  #print h2{font-size:13pt;margin:16pt 0 6pt}
+  #print .meta{color:#444;margin:0 0 12pt}
+  #print .champline{font-size:14pt;margin:0}
+  #print table{border-collapse:collapse;width:100%}
+  #print th,#print td{text-align:left;padding:3pt 6pt;border-bottom:1px solid #ccc;vertical-align:top}
+  #print th{border-bottom:1.5px solid #000}
+  #print tr{break-inside:avoid}
+  @page{margin:14mm}
+}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<input type="file" id="import-file" accept=".json,application/json" style="display:none">
+<script>
+/* ---------- storage ---------- */
+const IDX = 'ebb-index', ROSTER_KEY = 'ebb-roster', TK = id => 'ebb-t-' + id;
+let S = null;
+let currentView = 'active'; // 'active' or 'tree'
+
+function readIndex(){ try { return JSON.parse(localStorage.getItem(IDX)) || []; } catch(e){ return []; } }
+function writeIndex(a){ try { localStorage.setItem(IDX, JSON.stringify(a)); } catch(e){} }
+function readRoster(){ try { const r = JSON.parse(localStorage.getItem(ROSTER_KEY)); return Array.isArray(r) ? r : []; } catch(e){ return []; } }
+function writeRoster(a){ try { localStorage.setItem(ROSTER_KEY, JSON.stringify(a)); } catch(e){} }
+function loadT(id){
+  try {
+    const t = localStorage.getItem(TK(id));
+    return t ? normalizeState(JSON.parse(t)) : null;
+  } catch(e){ return null; }
+}
+function normalizeState(o){
+  if (!o || !Array.isArray(o.players)) return null;
+  if (!o.fmt) o.fmt = { W: 1, L: 1 };
+  o.fmt.W = fmtNeed(o.fmt.W);
+  o.fmt.L = fmtNeed(o.fmt.L);
+  if (typeof o.tables !== 'number') o.tables = 0;
+  for (const p of o.players) if (p.dropped === undefined) p.dropped = false;
+  for (const m of (o.matches || [])) {
+    if (m.need === undefined) m.need = o.fmt[m.bracket === 'L' ? 'L' : 'W'];
+    if (m.table === undefined) m.table = null;
+  }
+  return o;
+}
+function save(){
+  if (!S) return;
+  S.updated = Date.now();
+  try { localStorage.setItem(TK(S.id), JSON.stringify(S)); }
+  catch(e){ S.undo = S.undo.slice(-3); try { localStorage.setItem(TK(S.id), JSON.stringify(S)); } catch(e2){} }
+  const idx = readIndex().filter(x => x.id !== S.id);
+  idx.unshift({ id:S.id, name:S.name, updated:S.updated, champ: S.champion !== null ? P(S.champion).name : null, left: active().length });
+  writeIndex(idx);
+}
+function deleteT(id){ try { localStorage.removeItem(TK(id)); } catch(e){} writeIndex(readIndex().filter(x => x.id !== id)); }
+function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+function fmtNeed(v){
+  if (v === 'single') return 1;
+  if (v === 'bo3') return 2;
+  const n = parseInt(v, 10);
+  return (n >= 1 && n <= 9) ? n : 1;
+}
+function lenLabel(n){
+  n = fmtNeed(n);
+  if (n === 1) return 'single game';
+  if (n === 2) return 'best of 3';
+  return 'race to ' + n;
+}
+function fmtText(){
+  const w = fmtNeed(S.fmt.W), l = fmtNeed(S.fmt.L);
+  if (w === l) { const s = lenLabel(w); return s[0].toUpperCase() + s.slice(1); }
+  return `Winners ${lenLabel(w)}, losers ${lenLabel(l)}`;
+}
+
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function P(id){ return S.players.find(p => p.id === id); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function nm(id){ return esc(P(id).name); }
+function dateStr(t){ return new Date(t).toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' }); }
+function defaultName(){ return 'League night, ' + new Date().toLocaleDateString(undefined, { month:'short', day:'numeric' }); }
+
+/* ---------- standard fixed double-elimination bracket tree ---------- */
+function seedOrder(n){
+  if (n <= 1) return [0];
+  const prev = seedOrder(n >> 1), res = [];
+  for (const x of prev){ res.push(x); res.push(n - 1 - x); }
+  return res;
+}
+function dropPerm(count, roundNum){
+  const arr = Array.from({ length: count }, (_, i) => i);
+  if (count <= 1) return arr;
+  const mode = roundNum % 4;
+  if (mode === 0) return arr.reverse();
+  if (mode === 1){ const h = count >> 1; return arr.slice(h).concat(arr.slice(0, h)); }
+  if (mode === 2){ const h = count >> 1; return arr.slice(0, h).reverse().concat(arr.slice(h).reverse()); }
+  return arr;
+}
+
+function buildBracketTree(players, fmtW, fmtL){
+  const N = players.length;
+  let size = 2; while (size < N) size *= 2;
+  const k = Math.round(Math.log2(size));
+  const matches = [];
+  const mk = (bracket, round, pos) => {
+    const idx = matches.length;
+    const need = fmtNeed(bracket === 'L' ? fmtL : fmtW);
+    matches.push({
+      idx, num: null, bracket, round, pos, need,
+      p1: null, p2: null, g: [0, 0], winner: null, done: false, isBye: false,
+      table: null, winTo: null, loseTo: null, src1: '', src2: ''
+    });
+    return idx;
+  };
+
+  if (size === 2){
+    const w1 = mk('W', 1, 0), gf = mk('F', 1, 0), rs = mk('R', 1, 0);
+    matches[w1].winTo = [gf, 0]; matches[w1].loseTo = [gf, 1];
+    matches[w1].p1 = 0; matches[w1].p2 = 1;
+    matches[gf].src1 = 'Winners Final'; matches[gf].src2 = 'Loser of W1';
+    matches[rs].src1 = 'If needed'; matches[rs].src2 = 'If needed';
+    return { matches, size, k, gfIdx: gf, rsIdx: rs };
+  }
+
+  // Winners rounds 1..k
+  const W = {};
+  for (let r = 1; r <= k; r++){
+    const cnt = size >> r;
+    W[r] = [];
+    for (let i = 0; i < cnt; i++) W[r].push(mk('W', r, i));
+  }
+  for (let r = 1; r < k; r++){
+    W[r].forEach((mIdx, i) => {
+      const tgt = W[r + 1][i >> 1], slot = i % 2;
+      matches[mIdx].winTo = [tgt, slot];
+    });
+  }
+
+  // Losers rounds 1..(2k - 2)
+  const L = {}, numLR = 2 * k - 2;
+  for (let lr = 1; lr <= numLR; lr++){
+    const cnt = size >> ((lr + 3) >> 1);
+    L[lr] = [];
+    for (let i = 0; i < cnt; i++) L[lr].push(mk('L', lr, i));
+  }
+  // W1 losers -> L1
+  W[1].forEach((mIdx, i) => { matches[mIdx].loseTo = [L[1][i >> 1], i % 2]; });
+  // Losers progression
+  for (let lr = 1; lr < numLR; lr++){
+    if (lr % 2 === 1){
+      L[lr].forEach((mIdx, i) => { matches[mIdx].winTo = [L[lr + 1][i], 0]; });
+    } else {
+      L[lr].forEach((mIdx, i) => { matches[mIdx].winTo = [L[lr + 1][i >> 1], i % 2]; });
+    }
+  }
+  // W(r >= 2) losers -> L[2*(r-1)] slot 1 (crossed/reversed to prevent immediate rematches)
+  for (let r = 2; r <= k; r++){
+    const lr = 2 * (r - 1), perm = dropPerm(W[r].length, r);
+    W[r].forEach((wIdx, i) => { matches[wIdx].loseTo = [L[lr][perm[i]], 1]; });
+  }
+
+  // Grand Final & Reset
+  const gf = mk('F', 1, 0), rs = mk('R', 1, 0);
+  matches[W[k][0]].winTo = [gf, 0];
+  matches[L[numLR][0]].winTo = [gf, 1];
+  matches[rs].src1 = 'If losers champ wins'; matches[rs].src2 = 'Grand final reset';
+
+  // Evenly distribute byes across W1 (matches 24-player sheet pattern exactly!)
+  const numW1 = W[1].length, byes = size - N;
+  const byeSet = new Set(seedOrder(numW1).slice(0, byes));
+  let pid = 0;
+  W[1].forEach((mIdx, i) => {
+    matches[mIdx].p1 = pid++;
+    matches[mIdx].p2 = byeSet.has(i) ? 'BYE' : pid++;
+  });
+
+  // Assign human-readable match numbers to non-bye potential matches later, and set feeder labels
+  return { matches, size, k, gfIdx: gf, rsIdx: rs };
+}
+
+function isRealPlayer(v){ return typeof v === 'number'; }
+function placeIn(target, val){
+  if (!target) return;
+  const [mIdx, slot] = target;
+  S.matches[mIdx][slot === 0 ? 'p1' : 'p2'] = val;
+}
+function usedTables(){ return new Set(readyMatches().map(m => m.table).filter(t => t !== null && t !== undefined)); }
+function nextFreeTable(){
+  if (!S.tables) return null;
+  const used = usedTables();
+  for (let t = 1; t <= S.tables; t++) if (!used.has(t)) return t;
+  return null;
+}
+
+function assignMatchNumbersAndSources(){
+  // Number every match that is not a bye (in bracket order)
+  let num = 1;
+  for (const m of S.matches){
+    if (m.isBye){ m.num = null; continue; }
+    if (m.bracket === 'R' && !isRealPlayer(m.p1)) { m.num = null; continue; }
+    if (!m.num) m.num = num++;
+    else num = Math.max(num, m.num + 1);
+  }
+  // Set feeder source hints for TBD slots in Bracket View
+  for (const m of S.matches){
+    if (m.isBye) continue;
+    if (m.winTo){
+      const [ti, sl] = m.winTo;
+      S.matches[ti][sl === 0 ? 'src1' : 'src2'] = m.num ? `Winner of M${m.num}` : 'Winner';
+    }
+    if (m.loseTo){
+      const [ti, sl] = m.loseTo;
+      S.matches[ti][sl === 0 ? 'src1' : 'src2'] = m.num ? `Loser of M${m.num}` : 'Loser';
+    }
+  }
+}
+
+function propagateTree(){
+  const newlyReady = [];
+  let changed = true;
+  while (changed){
+    changed = false;
+    for (const m of S.matches){
+      if (m.done) continue;
+      if (m.bracket === 'R' && (!isRealPlayer(m.p1) || !isRealPlayer(m.p2))) continue;
+      const p1 = m.p1, p2 = m.p2;
+      if (p1 === null || p2 === null) continue;
+
+      // Handle BYE propagation
+      if (p1 === 'BYE' || p2 === 'BYE'){
+        m.done = true; m.isBye = true;
+        let wVal = 'BYE', lVal = 'BYE';
+        if (p1 === 'BYE' && p2 !== 'BYE'){ m.winner = 1; wVal = p2; }
+        else if (p2 === 'BYE' && p1 !== 'BYE'){ m.winner = 0; wVal = p1; }
+        placeIn(m.winTo, wVal);
+        placeIn(m.loseTo, lVal);
+        changed = true;
+        continue;
+      }
+
+      // Handle dropped player auto-forfeit
+      if (isRealPlayer(p1) && isRealPlayer(p2)){
+        const d1 = P(p1).dropped, d2 = P(p2).dropped;
+        if (d1 || d2){
+          const winSide = d1 && !d2 ? 1 : 0;
+          const wId = winSide === 0 ? p1 : p2;
+          const lId = winSide === 0 ? p2 : p1;
+          m.done = true; m.winner = winSide;
+          P(lId).losses++;
+          S.log.push({ match: m.num || 0, bracket: m.bracket, round: m.round, w: wId, l: lId, score: 'forfeit', out: P(lId).losses >= 2 });
+          if (m.bracket === 'F'){
+            if (winSide === 0) S.champion = wId;
+            else { S.matches[S.rsIdx].p1 = wId; S.matches[S.rsIdx].p2 = lId; }
+          } else if (m.bracket === 'R'){
+            S.champion = wId;
+          } else {
+            placeIn(m.winTo, wId);
+            placeIn(m.loseTo, lId);
+          }
+          changed = true;
+          continue;
+        }
+      }
+    }
+  }
+  assignMatchNumbersAndSources();
+  // Assign tables to newly ready matches if tables are enabled
+  for (const m of readyMatches()){
+    if (m.table === null && S.tables > 0) m.table = nextFreeTable();
+    newlyReady.push(m.idx);
+  }
+  return newlyReady;
+}
+
+function readyMatches(){
+  return S.matches.filter(m => !m.done && !m.isBye && isRealPlayer(m.p1) && isRealPlayer(m.p2));
+}
+function active(){ return S.players.filter(p => p.losses < 2 && !p.dropped); }
+
+function pushUndo(){
+  const stack = S.undo; S.undo = [];
+  const snap = JSON.stringify(S);
+  S.undo = stack; S.undo.push(snap);
+  if (S.undo.length > 20) S.undo.shift();
+}
+
+function startTournament(names, fmtW, fmtL, name, tables){
+  for (const x of readIndex()) if (x.champ){
+    const t = loadT(x.id);
+    if (t && t.undo && t.undo.length){ t.undo = []; try { localStorage.setItem(TK(x.id), JSON.stringify(t)); } catch(e){} }
+  }
+  // Always randomize initial draw order
+  const list = shuffle([...names]);
+  const players = list.map((n, i) => ({ id: i, name: n, losses: 0, dropped: false }));
+  const tree = buildBracketTree(players, fmtW, fmtL);
+  S = {
+    id: newId(), v: 3, name: name || defaultName(), created: Date.now(),
+    fmt: { W: fmtNeed(fmtW), L: fmtNeed(fmtL) },
+    tables: Math.max(0, Math.min(20, parseInt(tables, 10) || 0)),
+    size: tree.size, k: tree.k, gfIdx: tree.gfIdx, rsIdx: tree.rsIdx,
+    players, matches: tree.matches, champion: null, log: [], undo: [], fresh: []
+  };
+  propagateTree();
+  S.fresh = [];
+  currentView = 'active';
+}
+
+function redrawBracket(){
+  if (!S || S.log.length > 0) return;
+  const names = S.players.map(p => p.name);
+  const keepId = S.id, keepName = S.name, keepW = S.fmt.W, keepL = S.fmt.L, keepTables = S.tables;
+  const list = shuffle([...names]);
+  const players = list.map((n, i) => ({ id: i, name: n, losses: 0, dropped: false }));
+  const tree = buildBracketTree(players, keepW, keepL);
+  S = {
+    id: keepId, v: 3, name: keepName, created: Date.now(),
+    fmt: { W: keepW, L: keepL }, tables: keepTables,
+    size: tree.size, k: tree.k, gfIdx: tree.gfIdx, rsIdx: tree.rsIdx,
+    players, matches: tree.matches, champion: null, log: [], undo: [], fresh: []
+  };
+  propagateTree();
+  S.fresh = [];
+  save();
+}
+
+function tap(idx, side){
+  const m = S.matches[idx]; if (!m || m.done) return;
+  S.fresh = S.fresh.filter(f => f !== idx);
+  if (m.need === 1){ m.winner = side; m.g = side === 0 ? [1, 0] : [0, 1]; }
+  else {
+    if (m.winner !== null) return;
+    m.g[side]++;
+    if (m.g[side] >= m.need) m.winner = side;
+  }
+  save();
+}
+function decScore(idx, side){
+  const m = S.matches[idx]; if (!m || m.done || m.need === 1) return;
+  if (m.g[side] > 0){
+    m.g[side]--;
+    if (m.winner === side && m.g[side] < m.need) m.winner = null;
+    save();
+  }
+}
+function clearMatch(idx){ const m = S.matches[idx]; if (m && !m.done){ m.g = [0, 0]; m.winner = null; save(); } }
+function setMatchTable(idx, tbl){ const m = S.matches[idx]; if (m && !m.done){ m.table = tbl; save(); } }
+
+function confirmMatch(idx){
+  const m = S.matches[idx]; if (!m || m.done || m.winner === null) return;
+  pushUndo();
+  const prevReady = new Set(readyMatches().map(x => x.idx));
+  m.done = true;
+  const wId = m.winner === 0 ? m.p1 : m.p2, lId = m.winner === 0 ? m.p2 : m.p1;
+  P(lId).losses++;
+  S.log.push({
+    match: m.num || 0, bracket: m.bracket, round: m.round, w: wId, l: lId,
+    score: m.need > 1 ? Math.max(...m.g) + '-' + Math.min(...m.g) : '',
+    out: P(lId).losses >= 2
+  });
+  if (m.bracket === 'F'){
+    if (m.winner === 0){
+      S.champion = wId;
+    } else {
+      // Losers bracket player won Grand Final -> trigger Reset match
+      S.matches[S.rsIdx].p1 = wId;
+      S.matches[S.rsIdx].p2 = lId;
+    }
+  } else if (m.bracket === 'R'){
+    S.champion = wId;
+  } else {
+    placeIn(m.winTo, wId);
+    placeIn(m.loseTo, lId);
+  }
+  const nowReady = propagateTree();
+  S.fresh = nowReady.filter(i => !prevReady.has(i));
+  save();
+}
+
+function dropPlayer(pid){
+  const p = P(pid);
+  if (!p || p.losses >= 2 || p.dropped) return;
+  pushUndo();
+  const prevReady = new Set(readyMatches().map(x => x.idx));
+  p.dropped = true;
+  const nowReady = propagateTree();
+  S.fresh = nowReady.filter(i => !prevReady.has(i));
+  save();
+}
+
+function undoResult(){
+  if (!S.undo.length) return;
+  const stack = S.undo; const prev = JSON.parse(stack.pop());
+  prev.undo = stack; S = normalizeState(prev); save();
+}
+
+function roundTitle(bracket, round){
+  if (bracket === 'F') return 'Grand Final';
+  if (bracket === 'R') return 'Reset Match';
+  if (bracket === 'W'){
+    if (round === S.k) return 'Winners Final';
+    if (round === S.k - 1 && S.k >= 3) return 'Winners Semis';
+    return 'Winners R' + round;
+  }
+  const numLR = Math.max(1, 2 * S.k - 2);
+  if (round === numLR) return 'Losers Final';
+  if (round === numLR - 1 && numLR >= 3) return 'Losers Semis';
+  return 'Losers R' + round;
+}
+
+function standings(){
+  const rec = {}; for (const p of S.players) rec[p.id] = { w:0, l:0 };
+  const outIdx = {};
+  S.log.forEach((e, idx) => {
+    if (e.w !== null && e.w !== undefined && rec[e.w]) rec[e.w].w++;
+    if (e.l !== null && e.l !== undefined && rec[e.l]){
+      rec[e.l].l++;
+      if (e.out) outIdx[e.l] = idx;
+    }
+  });
+  const rows = [];
+  if (S.champion !== null) rows.push({ p:P(S.champion), status:'Champion' });
+  active().filter(p => p.id !== S.champion)
+    .sort((a, b) => a.losses - b.losses || rec[b.id].w - rec[a.id].w || a.name.localeCompare(b.name))
+    .forEach(p => rows.push({ p, status: p.losses ? 'Losers bracket' : 'Winners bracket' }));
+  S.players.filter(p => p.losses >= 2 || p.dropped)
+    .sort((a, b) => rec[b.id].w - rec[a.id].w || (outIdx[b.id] ?? -1) - (outIdx[a.id] ?? -1) || a.name.localeCompare(b.name))
+    .forEach(p => rows.push({ p, status: p.dropped ? 'Dropped' : 'Out' }));
+  return rows.map((r, i) => ({ ...r, place: r.status === 'Champion' || r.status === 'Out' || r.status === 'Dropped' ? i + 1 : null, w:rec[r.p.id].w, l:rec[r.p.id].l }));
+}
+const LABEL = { W:'Winners', L:'Losers', F:'Grand final', R:'Reset match' };
+function resultLine(e){
+  if (e.score === 'forfeit') return `${P(e.w).name} beat ${P(e.l).name} (forfeit)`;
+  return `${P(e.w).name} beat ${P(e.l).name}${e.score ? ' ' + e.score : ''}`;
+}
+
+/* ---------- JSON backup / transfer ---------- */
+function exportBackup(singleOnly){
+  const payload = singleOnly && S
+    ? { version: 3, exported: Date.now(), type: 'tournament', tournament: S }
+    : { version: 3, exported: Date.now(), type: 'full', roster: readRoster(),
+        tournaments: readIndex().map(x => loadT(x.id)).filter(Boolean) };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const name = singleOnly && S ? fileBase() + '-backup.json' : '8ball-bracket-backup.json';
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast('Backup saved: ' + name);
+}
+function handleImportFile(file){
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      let importedCount = 0, openId = null;
+      const saveOne = raw => {
+        const t = normalizeState(raw);
+        if (!t || !t.id) return;
+        const keep = S; S = t; save(); S = keep;
+        importedCount++; openId = t.id;
+      };
+      if (data.type === 'tournament' && data.tournament) saveOne(data.tournament);
+      else if (data.type === 'full' && Array.isArray(data.tournaments)){
+        if (Array.isArray(data.roster) && data.roster.length){
+          const merged = [...readRoster()];
+          for (const n of data.roster) if (typeof n === 'string' && !merged.some(x => x.toLowerCase() === n.toLowerCase())) merged.push(n);
+          writeRoster(merged);
+        }
+        for (const t of data.tournaments) saveOne(t);
+      } else if (data.players && data.id) saveOne(data);
+      else { toast('Invalid backup file.'); return; }
+      toast(`Imported ${importedCount} tournament${importedCount === 1 ? '' : 's'}.`);
+      if (importedCount === 1 && openId) go('t=' + openId);
+      else render();
+    } catch(e){ toast('Could not read backup file.'); }
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- saving results (PNG & PDF) ---------- */
+function fileBase(){ return (S.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'results') + '-results'; }
+
+function drawResults(){
+  const rows = standings(), log = S.log, Wd = 1080, pad = 60;
+  const big = document.createElement('canvas');
+  big.width = Wd; big.height = 1000 + rows.length * 60 + log.length * 52;
+  const x = big.getContext('2d');
+  const F = (w, s) => `${w} ${s}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const fit = (t, max) => { if (x.measureText(t).width <= max) return t; while (t.length > 1 && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
+  x.fillStyle = '#F4F7F5'; x.fillRect(0, 0, Wd, big.height);
+  x.fillStyle = '#1E5C45'; x.fillRect(0, 0, Wd, 220);
+  const bx = pad + 56, by = 110;
+  x.fillStyle = '#000'; x.beginPath(); x.arc(bx, by, 56, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(bx, by, 26, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#000'; x.font = F('bold', 30); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('8', bx, by + 1);
+  x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  const tx = pad + 140, tw = Wd - pad - tx;
+  x.fillStyle = '#fff'; x.font = F('bold', 52); x.fillText(fit(S.name, tw), tx, 104);
+  x.fillStyle = '#DCEBE3'; x.font = F('normal', 30); x.fillText(fit(dateStr(S.created) + '. ' + fmtText(), tw), tx, 152);
+
+  let y = 300;
+  if (S.champion !== null){
+    x.fillStyle = '#9A7628'; x.font = F('bold', 32); x.fillText('Champion', pad, y);
+    y += 72; x.fillStyle = '#16201C'; x.font = F('bold', 66); x.fillText(fit(P(S.champion).name, Wd - pad * 2), pad, y);
+    const last = [...log].reverse().find(e => e.w !== null);
+    if (last){ y += 54; x.fillStyle = '#5B6B64'; x.font = F('normal', 32); x.fillText(fit('Runner-up: ' + P(last.l).name, Wd - pad * 2), pad, y); }
+  } else {
+    x.fillStyle = '#16201C'; x.font = F('bold', 42); x.fillText(`In progress, ${active().length} players left`, pad, y);
+  }
+
+  const heading = t => { y += 96; x.fillStyle = '#16201C'; x.font = F('bold', 38); x.fillText(t, pad, y); y += 18; x.fillStyle = '#16201C'; x.fillRect(pad, y, Wd - pad * 2, 3); };
+  const rule = () => { x.fillStyle = '#D3DCD7'; x.fillRect(pad, y + 18, Wd - pad * 2, 2); };
+
+  heading('Standings');
+  for (const r of rows){
+    y += 56;
+    x.font = F('bold', 32); x.fillStyle = '#5B6B64'; x.fillText(r.place ? String(r.place) : '', pad, y);
+    x.fillStyle = (r.status === 'Out' || r.status === 'Dropped') ? '#5B6B64' : '#16201C'; x.font = F(r.status === 'Champion' ? 'bold' : 'normal', 32);
+    x.fillText(fit(r.p.name, 520), pad + 80, y);
+    x.textAlign = 'right'; x.fillStyle = '#5B6B64'; x.font = F('normal', 28);
+    x.fillText(`${r.status}, ${r.w}-${r.l}`, Wd - pad, y); x.textAlign = 'left';
+    rule();
+  }
+
+  if (log.length){
+    heading('Matches');
+    for (const e of log){
+      y += 48;
+      x.font = F('normal', 26); x.fillStyle = '#5B6B64';
+      x.fillText(e.match ? 'M' + e.match : '—', pad, y);
+      x.fillText(roundTitle(e.bracket, e.round || 1), pad + 90, y);
+      x.fillStyle = '#16201C'; x.font = F('normal', 28);
+      x.fillText(fit(resultLine(e), Wd - pad - (pad + 330)), pad + 330, y);
+      rule();
+    }
+  }
+  y += 70; x.fillStyle = '#5B6B64'; x.font = F('normal', 24);
+  x.fillText('Saved ' + new Date().toLocaleString(), pad, y);
+
+  const out = document.createElement('canvas');
+  out.width = Wd; out.height = y + pad;
+  out.getContext('2d').drawImage(big, 0, 0);
+  return out;
+}
+
+function savePicture(){
+  drawResults().toBlob(async blob => {
+    if (!blob){ toast('Could not make the picture.'); return; }
+    const file = new File([blob], fileBase() + '.png', { type:'image/png' });
+    if (navigator.canShare && navigator.canShare({ files:[file] })){
+      try { await navigator.share({ files:[file], title:S.name }); return; }
+      catch(e){ if (e.name === 'AbortError') return; }
+    }
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast('Picture saved to your downloads.');
+  }, 'image/png');
+}
+
+function savePdf(){
+  let el = document.getElementById('print');
+  if (!el){ el = document.createElement('div'); el.id = 'print'; document.body.appendChild(el); }
+  const rows = standings(), last = [...S.log].reverse().find(e => e.w !== null);
+  el.innerHTML = `<h1>${esc(S.name)}</h1><p class="meta">${esc(dateStr(S.created))}. ${esc(fmtText())}.</p>` +
+    (S.champion !== null
+      ? `<p class="champline"><b>Champion: ${nm(S.champion)}</b>${last ? `. Runner-up: ${nm(last.l)}` : ''}</p>`
+      : `<p class="champline">In progress, ${active().length} players left</p>`) +
+    `<h2>Standings</h2><table><tr><th>Place</th><th>Player</th><th>Status</th><th>Won-lost</th></tr>` +
+    rows.map(r => `<tr><td>${r.place || ''}</td><td>${esc(r.p.name)}</td><td>${r.status}</td><td>${r.w}-${r.l}</td></tr>`).join('') + `</table>` +
+    (S.log.length ? `<h2>Matches</h2><table><tr><th>Match</th><th>Round</th><th>Result</th></tr>` +
+      S.log.map(e => `<tr><td>${e.match || '—'}</td><td>${esc(roundTitle(e.bracket, e.round || 1))}</td><td>${esc(resultLine(e))}</td></tr>`).join('') + `</table>` : '');
+  const title = document.title;
+  document.title = fileBase();
+  window.addEventListener('afterprint', () => { document.title = title; }, { once:true });
+  window.print();
+}
+
+/* ---------- dialogs ---------- */
+function showModal(innerHtml, bindFn){
+  const d = document.createElement('div'); d.className = 'overlay';
+  d.innerHTML = `<div class="dialog" role="dialog" aria-modal="true">${innerHtml}</div>`;
+  document.body.appendChild(d);
+  const close = () => { d.remove(); document.removeEventListener('keydown', key); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', key);
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) close(); });
+  bindFn(d, close);
+}
+
+function ask(o, onOk){
+  showModal(`<h2>${esc(o.title)}</h2>${o.body ? `<p>${esc(o.body)}</p>` : ''}
+    <div class="dlg-btns"><button class="ghost" data-close>Cancel</button><button class="primary${o.danger ? ' danger' : ''}" data-yes>${esc(o.ok)}</button></div>`,
+    (d, close) => {
+      d.querySelector('[data-yes]').addEventListener('click', () => { close(); onOk(); });
+      d.querySelector('[data-yes]').focus();
+    });
+}
+
+function openTablePicker(matchIdx){
+  const m = S.matches[matchIdx]; if (!m || m.done) return;
+  const maxT = Math.max(S.tables || 0, 8);
+  const used = usedTables();
+  let btns = '';
+  for (let t = 1; t <= maxT; t++){
+    const isCur = m.table === t, isUsed = !isCur && used.has(t);
+    btns += `<button class="${isCur ? 'cur' : ''}${isUsed ? ' used' : ''}" data-t="${t}">Table ${t}</button>`;
+  }
+  showModal(`<h2>Assign table</h2><p>Match ${m.num}: ${nm(m.p1)} vs ${nm(m.p2)}</p>
+    <div class="table-grid">${btns}</div>
+    <div class="dlg-btns">${m.table ? `<button class="ghost" data-t="0">Clear table</button>` : ''}<button class="ghost" data-close>Cancel</button></div>`,
+    (d, close) => {
+      d.addEventListener('click', e => {
+        const b = e.target.closest('[data-t]'); if (!b) return;
+        const val = parseInt(b.dataset.t, 10);
+        setMatchTable(matchIdx, val || null);
+        close(); render();
+      });
+    });
+}
+
+function openDropDialog(){
+  const act = active();
+  if (act.length <= 2){ toast('Cannot drop when only 2 players remain.'); return; }
+  const opts = act.map(p => `<option value="${p.id}">${esc(p.name)} (${p.losses ? 'Losers' : 'Winners'})</option>`).join('');
+  showModal(`<h2>Drop / Forfeit player</h2>
+    <p>The player will forfeit their current and next bracket match automatically, keeping the bracket intact. You can undo this if needed.</p>
+    <label class="lbl" for="drop-sel">Select player</label>
+    <select id="drop-sel">${opts}</select>
+    <div class="dlg-btns"><button class="ghost" data-close>Cancel</button><button class="primary danger" id="do-drop">Drop player</button></div>`,
+    (d, close) => {
+      d.querySelector('#do-drop').addEventListener('click', () => {
+        const pid = parseInt(d.querySelector('#drop-sel').value, 10);
+        const name = P(pid).name;
+        close();
+        ask({ title: `Drop ${name}?`, body: `${name} will forfeit out of the tournament.`, ok: 'Drop player', danger: true }, () => {
+          dropPlayer(pid); render(); toast(name + ' dropped.');
+        });
+      });
+    });
+}
+
+function toast(msg){
+  const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3000);
+}
+
+/* ---------- screens ---------- */
+const BALL = big => `<div class="ball${big ? ' big' : ''}" aria-hidden="true"><span>8</span></div>`;
+function parseNames(t){ return t.split('\n').map(s => s.trim()).filter(Boolean); }
+
+function raceChoices(name, def){
+  const opts = [[1,'1 (Single)'],[2,'2 (Bo3)'],[3,'3 (Bo5)'],[4,'4'],[5,'5']];
+  return `<div class="choice" role="radiogroup">${opts.map(([v,lbl]) =>
+    `<label><input type="radio" name="${name}" value="${v}"${v === def ? ' checked' : ''}>${lbl}</label>`
+  ).join('')}</div>`;
+}
+
+function renderRosterChips(app){
+  const box = app.querySelector('#roster-box'); if (!box) return;
+  const roster = readRoster();
+  const ta = app.querySelector('#names');
+  const currentLower = new Set(parseNames(ta ? ta.value : '').map(s => s.toLowerCase()));
+  if (!roster.length){
+    box.innerHTML = `<div class="roster-actions"><button type="button" class="ghost btn-sm" id="save-roster">Save list as league roster</button></div>`;
+    return;
+  }
+  box.innerHTML = `<div class="chips">${roster.map(n => {
+    const isIn = currentLower.has(n.toLowerCase());
+    return `<button type="button" class="chip${isIn ? ' in' : ''}" data-rname="${esc(n)}">${isIn ? '✓ ' : '+ '}${esc(n)}<span class="x" data-rdel="${esc(n)}" title="Remove from roster">×</span></button>`;
+  }).join('')}</div>
+  <div class="roster-actions">
+    <button type="button" class="ghost btn-sm" id="roster-all">Add all regulars</button>
+    <button type="button" class="ghost btn-sm" id="save-roster">Save current list to roster</button>
+  </div>`;
+}
+
+function renderSetup(app){
+  document.title = '8-Ball Bracket';
+  const idx = readIndex();
+  app.innerHTML = `
+  <div class="setup">
+    <header class="bar">${BALL()}<div><h1>New tournament</h1><p class="sub">Standard double-elimination bracket with random draw</p></div></header>
+    <div class="grid2">
+      <div>
+        <label class="lbl" for="tname">Tournament name</label>
+        <input type="text" id="tname" placeholder="${esc(defaultName())}" maxlength="60">
+      </div>
+      <div>
+        <label class="lbl" for="tables">Tables available (optional)</label>
+        <input type="number" id="tables" min="0" max="20" placeholder="e.g. 4 (0 = off)">
+      </div>
+    </div>
+    <label class="lbl" for="names">Players, one name per line</label>
+    <div id="roster-box" class="roster-box"></div>
+    <textarea id="names" rows="10" placeholder="Mike&#10;Sarah&#10;Dave&#10;..."></textarea>
+    <p class="count" id="count">0 players. You need 2 to 30. Starting draw is automatically randomized.</p>
+    <span class="lbl">Winners bracket — race to</span>
+    ${raceChoices('fmtW', 1)}
+    <span class="lbl">Losers bracket — race to</span>
+    ${raceChoices('fmtL', 1)}
+    <p class="count">The grand final and reset match use the winners bracket race.</p>
+    <button class="primary start" id="start">Random draw &amp; start tournament</button>
+    <p class="err" id="err" role="alert"></p>
+    <details${idx.length ? ' open' : ''} style="margin-top:16px"><summary>Saved tournaments (${idx.length}) &amp; Backup</summary>
+      ${idx.length ? `<ul class="list saved">` + idx.map(t => `
+        <li><div class="info"><b>${esc(t.name)}</b><span class="tag">${t.champ ? 'Champion: ' + esc(t.champ) : `In progress, ${t.left} left`}</span></div>
+        <div class="row"><button class="ghost" data-open="${t.id}">Open</button><button class="clear" data-del="${t.id}" data-name="${esc(t.name)}">Delete</button></div></li>`).join('') + `</ul>` : `<p class="count" style="margin:8px 0">No saved tournaments yet.</p>`}
+      <div class="tools" style="margin:10px 0 12px">
+        <button class="ghost btn-sm" id="exp-all">Export backup (.json)</button>
+        <button class="ghost btn-sm" id="imp-btn">Import backup</button>
+      </div>
+    </details>
+  </div>`;
+  const ta = app.querySelector('#names'), count = app.querySelector('#count');
+  const syncCount = () => {
+    const n = parseNames(ta.value).length;
+    count.textContent = `${n} player${n === 1 ? '' : 's'}. You need 2 to 30. Starting draw is automatically randomized.`;
+    renderRosterChips(app);
+  };
+  ta.addEventListener('input', syncCount);
+  renderRosterChips(app);
+}
+
+function matchHtml(m){
+  const side = s => {
+    const id = s === 0 ? m.p1 : m.p2, won = m.winner === s, lost = m.winner !== null && !won;
+    const sc = m.need > 1 ? `<span class="score">${m.g[s]}</span>` : (won ? '<span class="score">Won</span>' : '');
+    const dec = (m.need > 1 && m.g[s] > 0) ? `<button class="dec" data-dec="${m.idx}" data-s="${s}" aria-label="Subtract 1 game from ${nm(id)}">−</button>` : '';
+    return `<div class="side-row"><button class="side${won ? ' won' : ''}${lost ? ' lost' : ''}" data-m="${m.idx}" data-s="${s}" aria-pressed="${won}"><span class="pname">${nm(id)}</span>${sc}</button>${dec}</div>`;
+  };
+  const fresh = S.fresh.includes(m.idx), started = m.winner !== null || m.g[0] + m.g[1] > 0;
+  let foot = '';
+  if (m.winner !== null) foot = `<div class="mfoot"><button class="clear" data-clear="${m.idx}">Clear</button><button class="confirm" data-ok="${m.idx}">Confirm result</button></div>`;
+  else if (started) foot = `<div class="mfoot"><span>In progress</span><button class="clear" data-clear="${m.idx}">Clear</button></div>`;
+  const tblBtn = `<button class="tbadge${m.table ? '' : ' unset'}" data-tbl="${m.idx}">${m.table ? 'Table ' + m.table : '+ Table'}</button>`;
+  return `<div class="match${fresh ? ' fresh' : ''}" id="match-${m.idx}"><div class="mhead"><span>M${m.num} · ${roundTitle(m.bracket, m.round)} · ${lenLabel(m.need)}</span><span class="mhead-right">${fresh ? '<span class="newtag">Ready now</span>' : ''}${tblBtn}</span></div>${side(0)}${side(1)}${foot}</div>`;
+}
+
+function renderActiveView(){
+  const ready = readyMatches();
+  let h = '';
+  const fresh = ready.filter(m => S.fresh.includes(m.idx));
+  if (fresh.length) h += `<div class="banner" role="status">` + fresh.map(m => `<p><b>Ready now:</b> M${m.num} (${roundTitle(m.bracket, m.round)})${m.table ? ` · Table ${m.table}` : ''} — ${nm(m.p1)} vs ${nm(m.p2)}</p>`).join('') + `</div>`;
+  else h += `<p class="hint">Fixed bracket tiers: players only advance along their bracket line. Matches appear here the moment both players are ready.</p>`;
+
+  for (const [key, title] of [['W','Winners bracket'],['L','Losers bracket'],['F','Grand final'],['R','Reset match']]){
+    const ms = ready.filter(m => m.bracket === key).sort((a, b) => a.round - b.round || a.pos - b.pos);
+    if (!ms.length) continue;
+    h += `<section class="bracket b-${key}"><h2>${title}</h2>` + ms.map(matchHtml).join('');
+    if (key === 'F') h += `<p class="note"><b>${nm(ms[0].p2)}</b> comes from the losers bracket. If they win, a reset match decides the title.</p>`;
+    if (key === 'R') h += `<p class="note">Both players have one loss. This match decides the title.</p>`;
+    h += `</section>`;
+  }
+  return h;
+}
+
+function slotHtml(m, slot){
+  const p = slot === 0 ? m.p1 : m.p2;
+  const src = slot === 0 ? m.src1 : m.src2;
+  const isWin = m.done && m.winner === slot;
+  if (isRealPlayer(p)){
+    const sc = (m.need > 1 && (m.done || m.g[0] + m.g[1] > 0)) ? `<span class="tcard-sc">${m.g[slot]}</span>` : (isWin ? '<span class="tcard-sc">W</span>' : '');
+    return `<div class="tcard-slot${isWin ? ' w' : ''}"><span>${nm(p)}</span>${sc}</div>`;
+  }
+  return `<div class="tcard-slot tbd"><span>${esc(src || 'TBD')}</span></div>`;
+}
+
+function renderTreeSection(bracket, title){
+  const ms = S.matches.filter(m => m.bracket === bracket && !m.isBye && !(bracket === 'R' && !isRealPlayer(m.p1)));
+  if (!ms.length) return '';
+  const rounds = [...new Set(ms.map(m => m.round))].sort((a, b) => a - b);
+  let cols = '';
+  for (const r of rounds){
+    const rMs = ms.filter(m => m.round === r).sort((a, b) => a.pos - b.pos);
+    const cards = rMs.map(m => {
+      const isReady = !m.done && isRealPlayer(m.p1) && isRealPlayer(m.p2);
+      return `<div class="tcard${isReady ? ' ready' : ''}${m.done ? ' done' : ''}">
+        <div class="tcard-top"><span>M${m.num}</span><span>${m.table && !m.done ? 'Table ' + m.table : (m.done ? 'Final' : (isReady ? 'Ready' : 'Waiting'))}</span></div>
+        ${slotHtml(m, 0)}${slotHtml(m, 1)}
+        ${isReady ? `<button class="tcard-btn" data-jump="${m.idx}">Score match</button>` : ''}
+      </div>`;
+    }).join('');
+    cols += `<div class="tree-col"><div class="tree-col-hdr">${roundTitle(bracket, r)}</div>${cards}</div>`;
+  }
+  return `<section class="tree-sec b-${bracket}"><h2>${title}</h2><div class="tree-wrap"><div class="tree-cols">${cols}</div></div></section>`;
+}
+
+function renderTreeView(){
+  let h = `<p class="hint">Scroll sideways to view every round and tier. Tap "Score match" on any ready match to enter its result.</p>`;
+  h += renderTreeSection('W', 'Winners bracket');
+  h += renderTreeSection('L', 'Losers bracket');
+  h += renderTreeSection('F', 'Grand final');
+  h += renderTreeSection('R', 'Reset match');
+  return h;
+}
+
+function renderBoard(app){
+  const act = active(), ready = readyMatches();
+  let h = `<header class="bar">${BALL()}<div><h1>${esc(S.name)}</h1><p class="sub">${fmtText()}, ${act.length} players left, ${ready.length} match${ready.length === 1 ? '' : 'es'} ready</p></div></header>`;
+  h += `<div class="tabs" role="tablist">
+    <button class="tab${currentView === 'active' ? ' on' : ''}" data-view="active">Active matches (${ready.length})</button>
+    <button class="tab${currentView === 'tree' ? ' on' : ''}" data-view="tree">Bracket tree</button>
+  </div>`;
+  h += currentView === 'tree' ? renderTreeView() : renderActiveView();
+  h += historyHtml(false) + standingsHtml(false) + toolsHtml();
+  app.innerHTML = h;
+}
+
+function renderChampion(app){
+  const last = [...S.log].reverse().find(e => e.w !== null);
+  let h = `<section class="champ">${BALL(true)}<p class="kicker">${esc(S.name)} champion</p><h1>${nm(S.champion)}</h1>${last ? `<p class="sub">Runner-up: ${nm(last.l)}</p>` : ''}</section>`;
+  h += `<div class="tabs" role="tablist">
+    <button class="tab${currentView === 'active' ? ' on' : ''}" data-view="active">Results</button>
+    <button class="tab${currentView === 'tree' ? ' on' : ''}" data-view="tree">Full bracket</button>
+  </div>`;
+  if (currentView === 'tree') h += renderTreeView();
+  else h += standingsHtml(true) + historyHtml(false);
+  h += toolsHtml();
+  app.innerHTML = h;
+}
+
+function standingsHtml(open){
+  const rows = standings().map(r => `<li class="${r.status === 'Out' || r.status === 'Dropped' ? 'out' : ''}"><span>${r.place ? r.place + '. ' : ''}${esc(r.p.name)}</span><span class="tag">${r.status}, ${r.w}-${r.l}</span></li>`).join('');
+  return `<details${open ? ' open' : ''}><summary>Standings</summary><ul class="list">${rows}</ul></details>`;
+}
+function historyHtml(open){
+  if (!S.log.length) return '';
+  const rows = [...S.log].reverse().map(e =>
+    `<li><span class="bk">M${e.match || '—'}, ${roundTitle(e.bracket, e.round || 1)}</span>${esc(resultLine(e))}${e.out ? '. ' + nm(e.l) + ' is out.' : ''}</li>`).join('');
+  return `<details${open ? ' open' : ''}><summary>Finished matches (${S.log.length})</summary><ul class="list log">${rows}</ul></details>`;
+}
+function toolsHtml(){
+  return `<div class="tools">
+    ${S.log.length === 0 && S.champion === null ? `<button class="ghost" id="redraw">Re-draw bracket</button>` : ''}
+    ${S.undo.length ? `<button class="ghost" id="undo">Undo</button>` : ''}
+    ${S.champion === null ? `<button class="ghost" id="drop">Drop / Forfeit</button>` : ''}
+    <button class="ghost" id="pic">Save picture</button>
+    <button class="ghost" id="pdf">Save PDF</button>
+    <button class="ghost" id="exp-one">Backup (.json)</button>
+    <button class="ghost" id="new">New tournament</button></div>`;
+}
+
+function render(){
+  const app = document.getElementById('app');
+  if (!S) renderSetup(app);
+  else { document.title = S.name; if (S.champion !== null) renderChampion(app); else renderBoard(app); }
+}
+
+function setHash(h){ try { history.replaceState(null, '', '#' + h); } catch(e){} }
+function go(h){ let ok = false; try { location.hash = h; ok = location.hash.slice(1) === h; } catch(e){} if (!ok) routeTo(h); }
+function route(){ let h = ''; try { h = location.hash.slice(1); } catch(e){} routeTo(h); }
+function routeTo(h){
+  if (h.startsWith('t=')) S = loadT(h.slice(2));
+  else if (h === 'new') S = null;
+  else {
+    const idx = readIndex();
+    S = idx.length ? loadT(idx[0].id) : null;
+    if (S) setHash('t=' + S.id);
+  }
+  // If an older rolling-mode tournament is opened, route to setup safely
+  if (S && S.v !== 3){ S = null; }
+  render(); window.scrollTo(0, 0);
+}
+
+if (typeof document !== 'undefined'){
+  const impInput = document.getElementById('import-file');
+  impInput.addEventListener('change', () => { handleImportFile(impInput.files[0]); impInput.value = ''; });
+
+  document.getElementById('app').addEventListener('click', e => {
+    const app = document.getElementById('app');
+    const delChip = e.target.closest('[data-rdel]');
+    if (delChip){
+      e.stopPropagation();
+      const name = delChip.dataset.rdel;
+      writeRoster(readRoster().filter(x => x.toLowerCase() !== name.toLowerCase()));
+      renderRosterChips(app);
+      return;
+    }
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.view){ currentView = t.dataset.view; render(); }
+    else if (t.dataset.jump){
+      const idx = +t.dataset.jump;
+      currentView = 'active';
+      render();
+      const el = document.getElementById('match-' + idx);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    else if (t.dataset.rname){
+      const ta = app.querySelector('#names');
+      const cur = parseNames(ta.value);
+      const target = t.dataset.rname;
+      const idx = cur.findIndex(x => x.toLowerCase() === target.toLowerCase());
+      if (idx >= 0) cur.splice(idx, 1); else cur.push(target);
+      ta.value = cur.join('\n');
+      ta.dispatchEvent(new Event('input'));
+    }
+    else if (t.id === 'roster-all'){
+      const ta = app.querySelector('#names');
+      const cur = parseNames(ta.value);
+      for (const n of readRoster()) if (!cur.some(x => x.toLowerCase() === n.toLowerCase())) cur.push(n);
+      ta.value = cur.join('\n');
+      ta.dispatchEvent(new Event('input'));
+    }
+    else if (t.id === 'save-roster'){
+      const names = parseNames(app.querySelector('#names').value);
+      if (!names.length){ toast('Type some player names first.'); return; }
+      const merged = [...readRoster()];
+      for (const n of names) if (!merged.some(x => x.toLowerCase() === n.toLowerCase())) merged.push(n);
+      writeRoster(merged);
+      renderRosterChips(app);
+      toast('Saved to league roster.');
+    }
+    else if (t.dataset.m){ tap(+t.dataset.m, +t.dataset.s); render(); }
+    else if (t.dataset.dec){ decScore(+t.dataset.dec, +t.dataset.s); render(); }
+    else if (t.dataset.tbl){ openTablePicker(+t.dataset.tbl); }
+    else if (t.dataset.clear){ clearMatch(+t.dataset.clear); render(); }
+    else if (t.dataset.ok){ confirmMatch(+t.dataset.ok); render(); if (S.champion !== null) window.scrollTo(0, 0); }
+    else if (t.dataset.open){ go('t=' + t.dataset.open); }
+    else if (t.dataset.del){
+      ask({ title:`Delete "${t.dataset.name}"?`, body:'Its results will be gone for good. Save a picture or PDF first if you want to keep them.', ok:'Delete', danger:true },
+        () => { deleteT(t.dataset.del); render(); });
+    }
+    else if (t.id === 'redraw'){
+      ask({ title:'Re-draw the bracket?', body:'This shuffles all players into new random starting spots before any matches are played.', ok:'Re-draw' },
+        () => { redrawBracket(); render(); toast('Bracket re-drawn.'); });
+    }
+    else if (t.id === 'undo'){ undoResult(); render(); }
+    else if (t.id === 'drop'){ openDropDialog(); }
+    else if (t.id === 'pic') savePicture();
+    else if (t.id === 'pdf') savePdf();
+    else if (t.id === 'exp-one') exportBackup(true);
+    else if (t.id === 'exp-all') exportBackup(false);
+    else if (t.id === 'imp-btn') impInput.click();
+    else if (t.id === 'new'){
+      ask({ title:'Are you sure you want to start a new tournament?', body:'It opens in a new tab. This tournament stays saved, and you can reopen it from the saved tournaments list.', ok:'Start new tournament' },
+        () => { let w = null; try { w = window.open(location.href.split('#')[0] + '#new', '_blank'); } catch(e){} if (!w) go('new'); });
+    }
+    else if (t.id === 'start'){
+      const names = parseNames(document.getElementById('names').value);
+      const err = document.getElementById('err');
+      const seen = new Set(), dup = names.find(n => { const k = n.toLowerCase(); if (seen.has(k)) return true; seen.add(k); return false; });
+      if (names.length < 2) { err.textContent = 'Enter at least 2 players.'; return; }
+      if (names.length > 30) { err.textContent = `That's ${names.length} players. The limit is 30.`; return; }
+      if (dup) { err.textContent = `"${dup}" is listed twice. Add a last initial to tell them apart.`; return; }
+      startTournament(names, document.querySelector('input[name="fmtW"]:checked').value,
+        document.querySelector('input[name="fmtL"]:checked').value,
+        document.getElementById('tname').value.trim(),
+        document.getElementById('tables').value);
+      save();
+      setHash('t=' + S.id);
+      render(); window.scrollTo(0, 0);
+    }
+  });
+  window.addEventListener('hashchange', route);
+  window.addEventListener('storage', e => { if (S && e.key === TK(S.id) && e.newValue){ S = normalizeState(JSON.parse(e.newValue)); render(); } });
+  route();
+}
+</script>
+</body>
+</html>
