@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html><head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>8-Ball Bracket</title>
+<style>
+body{font-family:sans-serif;background:#0b3d1f;color:#fff;margin:0;padding:12px}
+h1,h2{margin:8px 0}
+textarea{width:100%;height:200px;font-size:16px}
+select,button{font-size:16px;padding:10px;margin:4px;border:0;border-radius:6px;background:#eee}
+.sel{background:#f5c518;font-weight:bold}
+.card{background:#145a32;padding:10px;border-radius:8px;margin:8px 0}
+small{opacity:.8}
+</style></head><body>
+<h1>8-Ball Bracket</h1>
+<div id="app"></div>
+<script>
+let S=JSON.parse(localStorage.getItem('bracket')||'null');
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem('bracket',JSON.stringify(S));render();}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function start(){
+  let n=$('names').value.split('\n').map(s=>s.trim()).filter(Boolean);
+    if(n.length<2||n.length>30)return alert('Enter 2 to 30 players');
+      if($('shuf').checked)shuffle(n);
+        S={race:+$('mode').value,p:n.map(x=>({name:x,l:0,b:0})),round:0,
+             matches:[],byes:[],hist:[],champ:null,gf:false};
+               newRound();
+               }
+               function mk(a,b,label,gf){return {a,b,label,sa:0,sb:0,w:null,gf:!!gf};}
+               function pair(ids,label){
+                 ids=shuffle(ids.slice());
+                   if(ids.length%2){
+                       let min=Math.min(...ids.map(i=>S.p[i].b));
+                           let bye=ids.find(i=>S.p[i].b==min);
+                               S.p[bye].b++; S.byes.push(label+': '+S.p[bye].name);
+                                   ids=ids.filter(i=>i!=bye);
+                                     }
+                                       for(let i=0;i<ids.length;i+=2)S.matches.push(mk(ids[i],ids[i+1],label));
+                                       }
+                                       function newRound(){
+                                         S.matches=[];S.byes=[];
+                                           let W=[],L=[];
+                                             S.p.forEach((x,i)=>{if(x.l==0)W.push(i);else if(x.l==1)L.push(i);});
+                                               if(W.length+L.length==1){S.champ=S.p[W.concat(L)[0]].name;return save();}
+                                                 S.round++;
+                                                   if(W.length==1&&L.length==1)S.matches.push(mk(W[0],L[0],'Grand Final',true));
+                                                     else if(W.length==0&&L.length==2)S.matches.push(mk(L[0],L[1],'Grand Final Reset',true));
+                                                       else{if(W.length>1)pair(W,'Winners');if(L.length>1)pair(L,'Losers');}
+                                                         save();
+                                                         }
+                                                         function game(m,side){
+                                                           let x=S.matches[m]; if(x.w!=null)return;
+                                                             if(side=='a')x.sa++; else x.sb++;
+                                                               if(x.sa>=S.race)x.w=x.a; else if(x.sb>=S.race)x.w=x.b;
+                                                                 save();
+                                                                 }
+                                                                 function undo(m){let x=S.matches[m];x.sa=0;x.sb=0;x.w=null;save();}
+                                                                 function next(){
+                                                                   if(S.matches.some(m=>m.w==null))return alert('Finish every match first');
+                                                                     S.matches.forEach(m=>{
+                                                                         let lo=m.w==m.a?m.b:m.a; S.p[lo].l++;
+                                                                             let score=S.race>1?` (${Math.max(m.sa,m.sb)}-${Math.min(m.sa,m.sb)})`:'';
+                                                                                 S.hist.unshift('R'+S.round+' '+m.label+': '+S.p[m.w].name+' beat '+S.p[lo].name+score);
+                                                                                   });
+                                                                                     newRound();
+                                                                                     }
+                                                                                     function resetAll(){if(confirm('Start a new tournament?')){S=null;localStorage.removeItem('bracket');render();}}
+
+                                                                                     function render(){
+                                                                                       if(!S){$('app').innerHTML=`<p>Enter players, one per line (2 to 30):</p>
+                                                                                           <textarea id="names"></textarea><br>
+                                                                                               <select id="mode">
+                                                                                                     <option value="1">Single game per match</option>
+                                                                                                           <option value="2">Best of three per match</option>
+                                                                                                               </select><br>
+                                                                                                                   <label><input type="checkbox" id="shuf" checked> Shuffle order</label><br>
+                                                                                                                       <button onclick="start()">Start Tournament</button>`;return;}
+                                                                                                                         let h=`<small>Double elimination, ${S.race==1?'single game':'best of three'} matches</small>`;
+                                                                                                                           if(S.champ)h+=`<div class="card"><h2>🏆 Champion: ${S.champ}</h2></div>`;
+                                                                                                                             else{
+                                                                                                                                 h+=`<h2>Round ${S.round}</h2>`;
+                                                                                                                                     S.matches.forEach((m,i)=>{
+                                                                                                                                           const sc=s=>S.race>1?` (${s})`:'';
+                                                                                                                                                 h+=`<div class="card"><small>${m.label}</small><br>
+                                                                                                                                                       <button class="${m.w==m.a?'sel':''}" onclick="game(${i},'a')">${S.p[m.a].name}${sc(m.sa)}</button> vs
+                                                                                                                                                             <button class="${m.w==m.b?'sel':''}" onclick="game(${i},'b')">${S.p[m.b].name}${sc(m.sb)}</button>
+                                                                                                                                                                   <button onclick="undo(${i})">Clear</button></div>`;
+                                                                                                                                                                       });
+                                                                                                                                                                           if(S.byes.length)h+=`<p>Bye: ${S.byes.join(', ')}</p>`;
+                                                                                                                                                                               h+=`<button onclick="next()">Next Round</button>`;
+                                                                                                                                                                                 }
+                                                                                                                                                                                   const list=f=>S.p.filter(f).map(x=>x.name).join(', ')||'none';
+                                                                                                                                                                                     h+=`<div class="card"><b>Winners bracket:</b> ${list(x=>x.l==0)}<br>
+                                                                                                                                                                                         <b>Losers bracket:</b> ${list(x=>x.l==1)}<br>
+                                                                                                                                                                                             <b>Eliminated:</b> ${list(x=>x.l>=2)}</div>`;
+                                                                                                                                                                                               h+=`<div class="card"><b>History</b><br>${S.hist.join('<br>')||'none yet'}</div>`;
+                                                                                                                                                                                                 h+=`<button onclick="resetAll()">New Tournament</button>`;
+                                                                                                                                                                                                   $('app').innerHTML=h;
+                                                                                                                                                                                                   }
+                                                                                                                                                                                                   render();
+                                                                                                                                                                                                   </script></body></html>
